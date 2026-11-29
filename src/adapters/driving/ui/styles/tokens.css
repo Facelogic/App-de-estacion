@@ -1,0 +1,31 @@
+/* The station's design tokens: the wireframe's palette and type (Atkinson Hyperlegible). */
+:root {
+  --font: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  --text: #1f2328;
+  --text-2: #3f464e;
+  --text-3: #59616b;
+  --border: #d0d5db;
+  --strong-border: #8a929b;
+  --background: #ffffff;
+  --background-2: #f3f4f6;
+  --dark: #1f2328;
+
+  --primary: #1f5fad;
+  --primary-hover: #194f91;
+  --primary-soft: #e1e9f4;
+  --primary-text: #163f73;
+  --notice: #8a4500;
+  --notice-text: #6b3600;
+  --notice-soft: #fdf0e1;
+  --danger: #a3261b;
+  --danger-soft: #fbeae8;
+  --alert: #f2c230;
+
+  --radius: 10px;
+  --radius-small: 8px;
+  --touch: 56px;
+  --gutter: clamp(16px, 3vw, 40px);
+
+  color-scheme: light;
+}

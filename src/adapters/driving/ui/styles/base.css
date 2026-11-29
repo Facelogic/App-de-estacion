@@ -1,0 +1,136 @@
+/* Reset and base elements. The station is a kiosk: no page scroll, big touch targets. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--background-2);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons: one primary action per screen, the rest bordered. */
+.button {
+  min-height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--radius);
+  border: 2px solid var(--strong-border);
+  background: var(--background);
+  font-weight: 700;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+}
+.button:hover {
+  background: var(--background-2);
+}
+.button.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.button.primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary);
+  padding: 0 8px;
+}
+.button.wide {
+  width: 100%;
+  justify-content: flex-start;
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field label {
+  font-weight: 700;
+}
+.entry {
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: 2px solid var(--strong-border);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 20px;
+}
+.entry[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error-text {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

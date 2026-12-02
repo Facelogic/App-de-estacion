@@ -212,11 +212,12 @@
 }
 .pin-dots {
   font-size: 34px;
-  letter-spacing: 12px;
+  letter-spacing: 8px;
+  white-space: nowrap;
   font-weight: 700;
 }
 
-/* ───────── Overlays (PIN, staff menu, diagnostics) ───────── */
+/* ───────── Overlays (PIN, diagnostics) ───────── */
 .overlay {
   position: fixed;
   inset: 0;
@@ -247,30 +248,6 @@
 }
 .pin-layout .keypad {
   flex: 0 0 min(44%, 420px);
-}
-
-.menu-layout {
-  display: flex;
-  gap: clamp(20px, 4vw, 48px);
-  width: 100%;
-  align-items: flex-start;
-}
-.menu-layout .menu-actions {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.menu-layout .menu-notes {
-  flex: 0 0 min(40%, 420px);
-  padding: 18px;
-  border-radius: var(--radius);
-  background: var(--background-2);
-  color: var(--text-2);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 16px;
 }
 
 .diagnostics {
@@ -441,11 +418,108 @@
   text-align: left;
 }
 
+/* ───────── The station's menu ───────── */
+.station-menu {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 36px) var(--gutter) 84px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.4vw, 28px);
+}
+.station-menu-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.station-menu-head h1 {
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.1;
+}
+.service-grid,
+.menu-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.service-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 128px;
+  padding: 20px 24px;
+  border: 2px solid var(--strong-border);
+  border-radius: 14px;
+  background: var(--background);
+  text-align: left;
+}
+.service-card:active {
+  background: var(--primary-soft);
+}
+@media (hover: hover) {
+  .service-card:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+}
+.service-icon {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.service-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.service-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: clamp(21px, 1.7vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.service-detail {
+  font-size: 17px;
+  color: var(--text-2);
+}
+.tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--notice-soft);
+  color: var(--notice-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.menu-groups section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-groups h2 {
+  font-size: 18px;
+}
+.station-menu-note {
+  color: var(--text-2);
+  font-size: 16px;
+}
+
 /* ───────── Narrow screens: the camera above the message ───────── */
 @media (max-width: 760px) {
   .stage,
-  .pin-layout,
-  .menu-layout {
+  .pin-layout {
     flex-direction: column;
     align-items: stretch;
   }
@@ -454,13 +528,28 @@
     width: min(60%, 260px);
     align-self: center;
   }
-  .pin-layout .keypad,
-  .menu-layout .menu-notes {
+  .pin-layout .keypad {
     flex: none;
     width: 100%;
   }
   .status-bar {
     flex-wrap: wrap;
     font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .service-grid,
+  .menu-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .service-card {
+    min-height: 104px;
+    padding: 16px;
+    gap: 14px;
+  }
+  .service-icon {
+    width: 56px;
+    height: 56px;
   }
 }

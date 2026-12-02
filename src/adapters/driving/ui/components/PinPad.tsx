@@ -1,5 +1,5 @@
 /**
- * A PIN of 6 digits, typed on the keypad or a keyboard. The dots show how many digits there
+ * A PIN of 8 digits, typed on the keypad or a keyboard. The dots show how many digits there
  * are, never which. `onSubmit` checks it (on the server) and answers the error to show, if any.
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';

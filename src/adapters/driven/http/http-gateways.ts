@@ -8,7 +8,7 @@ import { ApiError } from '@/application/shared/errors';
 import { fail, ok } from '@/application/shared/result';
 import type { ApiClient } from './api-client';
 import { LoginDto, PinHolderDto, RosterDto, StationListDto } from './dto';
-import { toPunchBody, toRoster, toSession } from './mappers';
+import { toLoginBody, toPunchBody, toRoster, toSession } from './mappers';
 
 const segment = (id: string) => encodeURIComponent(id);
 
@@ -17,11 +17,14 @@ export function httpAuthGateway(api: ApiClient): AuthGateway {
     async signIn({ email, pin }) {
       try {
         const data = await api.request('POST', '/auth/login', {
-          body: { email, pin },
+          body: toLoginBody(email, pin),
           authenticating: true,
         });
         const session = toSession(LoginDto.parse(data));
-        return session ? ok(session) : fail({ kind: 'NOT_DOOR_STAFF' });
+        if (session) return ok(session);
+        // The API did open a session for that account: its cookie must not stay on this device.
+        await api.request('POST', '/auth/logout').catch(() => null);
+        return fail({ kind: 'NOT_DOOR_STAFF' });
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return fail({ kind: 'WRONG_CREDENTIALS' });
         if (e instanceof ApiError && e.status === 403) return fail({ kind: 'NOT_DOOR_STAFF' });

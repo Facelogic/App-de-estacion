@@ -1,4 +1,4 @@
-/** The top strip: which door, the connection, the time, and the way into the staff menu. */
+/** The top strip: which door, the connection, the time, and the way into the station's menu. */
 import { localTime, type Instant } from '@/domain/time/time';
 import { es } from '@/adapters/i18n/es';
 import type { Tone } from '../presenters/event-view';
@@ -32,7 +32,7 @@ export function StatusBar({
         <time>{localTime(now)}</time>
         {onMenu ? (
           <button type="button" className="menu-button" onClick={onMenu}>
-            {es.status.staffMenu}
+            {es.status.menu}
           </button>
         ) : null}
       </span>

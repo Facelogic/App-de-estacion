@@ -4,6 +4,7 @@
  */
 import type { WorkPeriod } from '@/domain/attendance/work-period';
 import type { StaffMember } from '@/domain/staff/staff-member';
+import { isStationService } from '@/domain/station/station-service';
 import type { StudentMovement } from '@/domain/students/student-day';
 import type {
   AttendanceLog,
@@ -25,6 +26,7 @@ import { jsonSlot } from './json-slot';
 const KEY = {
   session: 'rs_station_session',
   station: 'rs_station_station',
+  service: 'rs_station_service',
   roster: 'rs_station_roster',
   periods: 'rs_station_periods',
   outbox: 'rs_station_outbox',
@@ -36,6 +38,7 @@ const KEY = {
 export function localDeviceStore(storage: Storage): DeviceStore {
   const session = jsonSlot<StationSession | null>(storage, KEY.session, () => null);
   const station = jsonSlot<StationRef | null>(storage, KEY.station, () => null);
+  const service = jsonSlot<unknown>(storage, KEY.service, () => null);
   return {
     readSession: () => session.read(),
     writeSession: (s) => session.write(s),
@@ -43,6 +46,12 @@ export function localDeviceStore(storage: Storage): DeviceStore {
     readStation: () => station.read(),
     writeStation: (s) => station.write(s),
     clearStation: () => station.clear(),
+    readService() {
+      const saved = service.read();
+      return isStationService(saved) ? saved : null;
+    },
+    writeService: (s) => service.write(s),
+    clearService: () => service.clear(),
   };
 }
 

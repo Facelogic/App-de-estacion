@@ -23,6 +23,9 @@ export function stationSetup(gateway: StationGateway, device: DeviceStore): Stat
       return stations;
     },
     choose: (station) => device.writeStation(station),
-    reset: () => device.clearStation(),
+    reset() {
+      device.clearStation();
+      device.clearService();
+    },
   };
 }

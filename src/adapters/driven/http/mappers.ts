@@ -36,6 +36,12 @@ export function toShift(dto: ShiftDtoType): Shift {
 }
 
 /**
+ * The sign-in → the body of `POST /auth/login`, the same one the panel sends: for the API, the
+ * PIN of a door staff account is its password (it is set like that when the account is activated).
+ */
+export const toLoginBody = (email: string, pin: string) => ({ email, password: pin });
+
+/**
  * The login answer → the station's session. The station only opens for an account with a
  * school and the door staff role; otherwise, null.
  */

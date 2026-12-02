@@ -33,14 +33,14 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     id: 'acc-pedro',
     fullName: 'Pedro Gómez',
     email: 'pgomez@sanmartin.edu.pe',
-    pin: '246810',
-    role: 'GATE',
+    pin: '24681012',
+    role: 'DOOR_STAFF',
   },
   {
     id: 'acc-raul',
     fullName: 'Raúl Gutiérrez',
     email: 'rgutierrez@sanmartin.edu.pe',
-    pin: '135790',
+    pin: '13579024',
     role: 'APP_ADMIN',
   },
 ];
@@ -54,7 +54,7 @@ const MORNING_TEACHERS: FixedShift = {
   countOvertimeHours: true,
 };
 
-const GATE_SHIFT: FixedShift = {
+const DOOR_SHIFT: FixedShift = {
   kind: 'fixed',
   name: 'Puerta',
   start: '06:45',
@@ -89,7 +89,7 @@ export const DEMO_STAFF: readonly StaffMember[] = [
   member('staff-hugo', 'Hugo Paredes', NIGHT_WATCH),
   member('staff-rosa', 'Rosa Medina', FLEXIBLE),
   member('staff-elena', 'Elena Vargas', null),
-  member('staff-pedro', 'Pedro Gómez', GATE_SHIFT),
+  member('staff-pedro', 'Pedro Gómez', DOOR_SHIFT),
 ];
 
 // ───────── Phase 2: students and the adults who pick them up ─────────

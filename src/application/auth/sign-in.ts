@@ -1,6 +1,6 @@
 /**
  * Opening the station: door staff sign in with their email and their PIN. Only door staff can
- * (the role GATE); three wrong PINs lock the sign-in for 5 minutes.
+ * (the role DOOR_STAFF); three wrong PINs lock the sign-in for 5 minutes.
  */
 import { canOpenStation, isEmail } from '@/domain/security/account';
 import { isWellFormedPin } from '@/domain/security/pin-lockout';
@@ -60,12 +60,15 @@ export function sessionUseCases(
     if (!canOpenStation(answer.value.user.role)) return fail({ kind: 'NOT_DOOR_STAFF' });
     guard.succeeded();
     device.writeSession(answer.value);
+    // Whoever signs in chooses in the menu what the station does.
+    device.clearService();
     return answer;
   }
 
   async function signOut(): Promise<void> {
     const session = device.readSession();
     device.clearSession();
+    device.clearService();
     if (!session) return;
     try {
       await auth.signOut(session);

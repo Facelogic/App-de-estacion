@@ -3,6 +3,11 @@
  * and "Otros casos"). Pure: the components only draw what this returns.
  */
 import { breakMin } from '@/domain/shifts/shift';
+import {
+  attendsStaff,
+  attendsStudents,
+  type StationService,
+} from '@/domain/station/station-service';
 import { guardianLabel, studentLabel, type Student } from '@/domain/students/student';
 import type { StationEvent } from '@/application/attendance/station-event';
 import { es } from '@/adapters/i18n/es';
@@ -43,7 +48,7 @@ export type EventAction =
 
 const validated = { variant: 'validated', label: es.camera.validated } as const;
 
-export function eventView(event: StationEvent): EventView {
+export function eventView(event: StationEvent, service: StationService = 'FULL_DOOR'): EventView {
   switch (event.kind) {
     case 'ENTRY': {
       const { member, at, lateMin, shift } = event;
@@ -165,10 +170,16 @@ export function eventView(event: StationEvent): EventView {
         title: es.event.unknownTitle,
         lines: [],
         details: [
-          { label: es.event.unknownStaffLabel, text: es.event.unknownStaff },
-          { label: es.event.unknownVisitorsLabel, text: es.event.unknownVisitors },
+          {
+            label: es.event.unknownStaffLabel,
+            text: attendsStaff(service) ? es.event.unknownStaff : es.event.staffNotHere,
+          },
+          {
+            label: es.event.unknownVisitorsLabel,
+            text: attendsStudents(service) ? es.event.unknownVisitors : es.event.visitorsNotHere,
+          },
         ],
-        actions: ['CHOOSE_STUDENT'],
+        actions: attendsStudents(service) ? ['CHOOSE_STUDENT'] : [],
       };
     default:
       return studentEventView(event);

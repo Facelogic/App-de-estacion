@@ -100,7 +100,7 @@ export function demoBackend(
       await reach();
       const account = DEMO_ACCOUNTS.find((a) => a.email === email && a.pin === pin);
       if (!account) return fail({ kind: 'WRONG_CREDENTIALS' });
-      if (account.role !== 'GATE') return fail({ kind: 'NOT_DOOR_STAFF' });
+      if (account.role !== 'DOOR_STAFF') return fail({ kind: 'NOT_DOOR_STAFF' });
       const token = crypto.randomUUID();
       const s = state.read();
       state.write({ ...s, tokens: [...s.tokens, token] });
@@ -150,7 +150,7 @@ export function demoBackend(
     async verifyStaffPin(session, pin) {
       await reach();
       requireSession(session);
-      const holder = DEMO_ACCOUNTS.find((a) => a.pin === pin && a.role === 'GATE');
+      const holder = DEMO_ACCOUNTS.find((a) => a.pin === pin && a.role === 'DOOR_STAFF');
       return holder ? { id: holder.id, fullName: holder.fullName } : null;
     },
   };

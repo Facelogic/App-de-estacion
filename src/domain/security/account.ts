@@ -1,9 +1,9 @@
 /** Who can open the station: the school's door staff, signed in with their email and PIN. */
 
-export type Role = 'SUPERADMIN' | 'APP_ADMIN' | 'GATE';
+export type Role = 'SUPERADMIN' | 'APP_ADMIN' | 'DOOR_STAFF';
 
-/** Roles that can sign in to a station (the door staff). */
-export const STATION_ROLES: readonly Role[] = ['GATE'];
+/** Roles that can sign in to a station: the door staff. */
+export const STATION_ROLES: readonly Role[] = ['DOOR_STAFF'];
 
 export const canOpenStation = (role: string): role is Role =>
   (STATION_ROLES as readonly string[]).includes(role);

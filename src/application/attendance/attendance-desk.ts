@@ -20,6 +20,11 @@ import {
 } from '@/domain/recognition/recognition-policy';
 import { isWellFormedPin } from '@/domain/security/pin-lockout';
 import type { StaffMember } from '@/domain/staff/staff-member';
+import {
+  attendsStaff,
+  attendsStudents,
+  type StationService,
+} from '@/domain/station/station-service';
 import type { Instant } from '@/domain/time/time';
 import type { PinGuard } from '../auth/pin-guard';
 import type {
@@ -62,8 +67,11 @@ export interface RosterLoad {
 
 export interface AttendanceDesk {
   loadRoster(): Promise<RosterLoad>;
-  /** A camera frame. Returns the event once a verdict settles; null meanwhile. */
-  handleFrame(observation: FaceObservation): StationEvent | null;
+  /**
+   * A camera frame. Returns the event once a verdict settles; null meanwhile. The service says
+   * whose faces count: somebody outside it is not recognized and nothing is recorded.
+   */
+  handleFrame(observation: FaceObservation, service?: StationService): StationEvent | null;
   forceExit(personId: string, pin: string): Promise<Result<StationEvent, ForceExitError>>;
   lastRecognition(): LastRecognition | null;
   rosterSize(): number;
@@ -95,6 +103,7 @@ export function attendanceDesk(
 ): AttendanceDesk {
   const { gateway, device, roster, log, outbox, clock, announcer } = ports;
   let streak: FrameStreak = EMPTY_STREAK;
+  let streakService: StationService | null = null;
   let last: LastRecognition | null = null;
 
   const memberById = (id: string) => roster.read().find((m) => m.id === id) ?? null;
@@ -168,13 +177,17 @@ export function attendanceDesk(
     }
   }
 
-  function settle(verdict: FrameVerdict, observation: FaceObservation): StationEvent {
+  function settle(
+    verdict: FrameVerdict,
+    observation: FaceObservation,
+    service: StationService,
+  ): StationEvent {
     const now = clock.now();
     let event: StationEvent;
     let member: StaffMember | null = null;
     if (verdict.kind === 'MATCH') {
-      member = memberById(verdict.personId);
-      if (!member) {
+      member = attendsStaff(service) ? memberById(verdict.personId) : null;
+      if (!member && attendsStudents(service)) {
         // Not staff: maybe a guardian picking up or dropping off.
         const other = otherFace(verdict.personId, verdict.similarity);
         if (other) {
@@ -218,11 +231,19 @@ export function attendanceDesk(
     };
   }
 
-  function handleFrame(observation: FaceObservation): StationEvent | null {
+  function handleFrame(
+    observation: FaceObservation,
+    service: StationService = 'FULL_DOOR',
+  ): StationEvent | null {
+    // Another service: the face in front counts again from zero.
+    if (service !== streakService) {
+      streak = EMPTY_STREAK;
+      streakService = service;
+    }
     const verdict = judgeFrame(observation);
     const next = addFrame(streak, verdict);
     streak = next.streak;
-    return next.settled ? settle(next.settled, observation) : null;
+    return next.settled ? settle(next.settled, observation, service) : null;
   }
 
   async function forceExit(

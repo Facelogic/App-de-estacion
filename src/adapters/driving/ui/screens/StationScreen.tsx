@@ -1,7 +1,8 @@
 /**
- * The station at the door: waits for a face or a badge, shows what happened for a few seconds
+ * The station at the door, giving the service chosen in the menu (attendance, pickup or both):
+ * it waits for a face or a badge, shows what happened for a few seconds
  * and goes back to waiting. Punches and student movements are sent as they happen (or when the
- * connection is back). The staff menu, the forced exit and the students' screens (DNI, pickup
+ * connection is back). The forced exit and the students' screens (DNI, pickup
  * code, handovers) open over it; while one is open, the camera does not record anything.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -10,6 +11,11 @@ import type { RosterLoad } from '@/application/attendance/attendance-desk';
 import type { CodeCheck, DniMatch } from '@/application/pickup/gate-desk';
 import type { PinHolder, StationRef } from '@/application/ports';
 import { SessionExpiredError } from '@/application/shared/errors';
+import {
+  attendsStaff,
+  attendsStudents,
+  type StationService,
+} from '@/domain/station/station-service';
 import { MS_PER_MINUTE } from '@/domain/time/time';
 import { es } from '@/adapters/i18n/es';
 import { CameraFrame } from '../components/CameraFrame';
@@ -17,7 +23,6 @@ import { EventMessage } from '../components/EventMessage';
 import { StatusBar } from '../components/StatusBar';
 import { eventView, holdMs, type EventAction } from '../presenters/event-view';
 import { useNow, useOnline, useStation } from '../hooks/station-context';
-import { DiagnosticsOverlay } from './DiagnosticsOverlay';
 import { ForceExitOverlay } from './ForceExitOverlay';
 import {
   ChooseStudentOverlay,
@@ -27,16 +32,13 @@ import {
   DniEntryOverlay,
   HoldDetailsOverlay,
 } from './GateOverlays';
-import { StaffMenuOverlay, StaffPinOverlay } from './StaffMenuOverlay';
+import { StaffPinOverlay } from './StaffPinOverlay';
 
 type EventOf<K extends StationEvent['kind']> = Extract<StationEvent, { kind: K }>;
 
 type Overlay =
   | null
   | { readonly kind: 'forceExit'; readonly event: EventOf<'ALREADY_REGISTERED'> }
-  | { readonly kind: 'menuPin' }
-  | { readonly kind: 'menu'; readonly holder: PinHolder }
-  | { readonly kind: 'diagnostics'; readonly holder: PinHolder }
   // Students (phase 2).
   | { readonly kind: 'dniEntry' }
   | { readonly kind: 'dniConfirm'; readonly match: DniMatch }
@@ -49,27 +51,35 @@ type Overlay =
   | { readonly kind: 'choosePin' }
   | { readonly kind: 'choose'; readonly holder: PinHolder };
 
-/** The staff menu closes by itself after this long. */
-const MENU_IDLE_MS = 2 * 60_000;
+/** A shortcut of the menu: the screen that opens at once over the door. */
+export type DoorStart = 'dniEntry' | 'codeEntry';
+
+/** The screens over the door close by themselves after this long. */
+const OVERLAY_IDLE_MS = 2 * 60_000;
 
 export function StationScreen({
   stationRef,
+  service,
+  start,
+  onMenu,
   onSignOut,
-  onChangeStation,
 }: {
   readonly stationRef: StationRef;
+  readonly service: StationService;
+  readonly start: DoorStart | null;
+  readonly onMenu: () => void;
+  /** The session expired on the server. */
   readonly onSignOut: () => void;
-  readonly onChangeStation: () => void;
 }) {
   const { station } = useStation();
   const now = useNow();
   const online = useOnline();
   const [event, setEvent] = useState<StationEvent | null>(null);
-  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [overlay, setOverlay] = useState<Overlay>(() => (start ? { kind: start } : null));
   const [pending, setPending] = useState(() => station.sync.pendingCount());
   const [roster, setRoster] = useState<RosterLoad | null>(null);
   // The camera listener reads it: while an overlay is open, the station does not punch.
-  const overlayRef = useRef<Overlay>(null);
+  const overlayRef = useRef<Overlay>(overlay);
   useEffect(() => {
     overlayRef.current = overlay;
   }, [overlay]);
@@ -118,21 +128,20 @@ export function StationScreen({
     () =>
       station.scanner.subscribe((observation) => {
         if (overlayRef.current) return;
-        const next = station.desk.handleFrame(observation);
+        const next = station.desk.handleFrame(observation, service);
         if (next) show(next);
       }),
-    [station, show],
+    [station, service, show],
   );
 
-  // The badges' QR: a student's entry or exit.
-  useEffect(
-    () =>
-      station.badges.subscribeBadges((badgeCode) => {
-        if (overlayRef.current) return;
-        show(station.gate.scanBadge(badgeCode));
-      }),
-    [station, show],
-  );
+  // The badges' QR: a student's entry or exit, when the service attends students.
+  useEffect(() => {
+    if (!attendsStudents(service)) return undefined;
+    return station.badges.subscribeBadges((badgeCode) => {
+      if (overlayRef.current) return;
+      show(station.gate.scanBadge(badgeCode));
+    });
+  }, [station, service, show]);
 
   // An event stays on screen for a while, then the station waits for the next face.
   useEffect(() => {
@@ -141,10 +150,10 @@ export function StationScreen({
     return () => clearTimeout(timer);
   }, [event, overlay]);
 
-  // The staff menu closes by itself when nobody uses it.
+  // The screens over the door close by themselves when nobody uses them.
   useEffect(() => {
     if (!overlay || overlay.kind === 'forceExit') return undefined;
-    const timer = setTimeout(() => setOverlay(null), MENU_IDLE_MS);
+    const timer = setTimeout(() => setOverlay(null), OVERLAY_IDLE_MS);
     return () => clearTimeout(timer);
   }, [overlay]);
 
@@ -161,37 +170,8 @@ export function StationScreen({
       />
     );
   }
-  if (overlay?.kind === 'menuPin') {
-    return (
-      <StaffPinOverlay
-        now={now}
-        onUnlocked={(holder) => setOverlay({ kind: 'menu', holder })}
-        onCancel={() => setOverlay(null)}
-      />
-    );
-  }
-  if (overlay?.kind === 'menu') {
-    return (
-      <StaffMenuOverlay
-        now={now}
-        holder={overlay.holder}
-        onDiagnostics={() => setOverlay({ kind: 'diagnostics', holder: overlay.holder })}
-        onBack={() => setOverlay(null)}
-        onChangeStation={onChangeStation}
-        onSignOut={onSignOut}
-      />
-    );
-  }
-  if (overlay?.kind === 'diagnostics') {
-    return (
-      <DiagnosticsOverlay
-        now={now}
-        onClose={() => setOverlay({ kind: 'menu', holder: overlay.holder })}
-      />
-    );
-  }
 
-  const stationName = es.status.stationLabel(stationRef.name);
+  const stationName = es.status.stationLabel(stationRef.name, service);
   const backToDoor = () => setOverlay(null);
   switch (overlay?.kind) {
     case 'dniEntry':
@@ -316,7 +296,7 @@ export function StationScreen({
     }
   };
 
-  const view = event ? eventView(event) : null;
+  const view = event ? eventView(event, service) : null;
   const idleTone = online ? 'neutral' : 'notice';
   return (
     <main className="screen">
@@ -326,7 +306,7 @@ export function StationScreen({
         now={now}
         online={online}
         queued={pending}
-        onMenu={() => setOverlay({ kind: 'menuPin' })}
+        onMenu={onMenu}
       />
       <div className="stage">
         <CameraFrame variant={view?.camera.variant ?? 'idle'} label={view?.camera.label} />
@@ -335,24 +315,29 @@ export function StationScreen({
         ) : (
           <section className="message" aria-live="polite">
             <h1 className="title">{es.idle.title}</h1>
-            <p className="line">{es.idle.staffHint}</p>
-            <p className="line">{es.idle.studentHint}</p>
-            <div className="idle-options">
-              <button
-                type="button"
-                className="button"
-                onClick={() => setOverlay({ kind: 'dniEntry' })}
-              >
-                {es.idle.noBadge}
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => setOverlay({ kind: 'codeEntry' })}
-              >
-                {es.idle.haveCode}
-              </button>
-            </div>
+            {attendsStaff(service) ? <p className="line">{es.idle.staffHint}</p> : null}
+            {attendsStudents(service) ? (
+              <>
+                {attendsStaff(service) ? null : <p className="line">{es.idle.pickupHint}</p>}
+                <p className="line">{es.idle.studentHint}</p>
+                <div className="idle-options">
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setOverlay({ kind: 'dniEntry' })}
+                  >
+                    {es.idle.noBadge}
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setOverlay({ kind: 'codeEntry' })}
+                  >
+                    {es.idle.haveCode}
+                  </button>
+                </div>
+              </>
+            ) : null}
             {!online ? <p className="detail">{es.idle.offlineHint}</p> : null}
             {pending > 0 ? <p className="callout">{es.idle.queuedHint(pending)}</p> : null}
             {roster?.fromCache ? <p className="detail">{es.idle.rosterFromCache}</p> : null}

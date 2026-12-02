@@ -8,10 +8,11 @@ login answers a `token`, as `Authorization: Bearer`).
 
 ### `POST /auth/login`
 
-Body (proposed for the station: a PIN instead of a password):
+Body: the panel's. The 8-digit PIN of the door staff goes as `password` (it is also what the
+panel sends when the account is activated):
 
 ```json
-{ "email": "pgomez@sanmartin.edu.pe", "pin": "246810" }
+{ "email": "pgomez@sanmartin.edu.pe", "password": "24681012" }
 ```
 
 Answer: the same `data` as the panel's login, with `school`:
@@ -21,7 +22,7 @@ Answer: the same `data` as the panel's login, with `school`:
   "expiresAt": "2026-11-21T15:03:38.833Z",
   "user": {
     "id": "…", "email": "pgomez@sanmartin.edu.pe", "name": "Pedro Gómez",
-    "roleId": "…", "role": "GATE", "schoolId": "…",
+    "roleId": "…", "role": "DOOR_STAFF", "schoolId": "…",
     "school": { "id": "…", "name": "Colegio San Martín", "slug": "sanmartin" },
     "status": 1, "lastLoginAt": "…"
   }
@@ -29,7 +30,8 @@ Answer: the same `data` as the panel's login, with `school`:
 ```
 
 - `401`: wrong email or PIN. `403`: the account cannot open a station.
-- The station only opens for the role `GATE` and an account with a school.
+- The station only opens for the role `DOOR_STAFF` and an account with a school. Any
+  other account is signed out again (`POST /auth/logout`).
 
 ### `GET /stations?schoolId=…&status=1&page=1&pageSize=100`
 
@@ -77,7 +79,7 @@ station) must make the call idempotent.
 
 ### `POST /stations/pin-checks`
 
-Checks a door staff PIN on the server (never on the screen). Body `{ "pin": "246810" }`.
+Checks a door staff PIN on the server (never on the screen). Body `{ "pin": "24681012" }`.
 
 - Right PIN: `data: { "id": "…", "fullName": "Pedro Gómez" }`.
 - Wrong PIN: `403` or `422`. The station locks after 3 wrong PINs for 5 minutes; the server should

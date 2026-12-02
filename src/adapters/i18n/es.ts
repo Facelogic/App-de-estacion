@@ -2,6 +2,7 @@
  * Every text the station shows or says, in Spanish (Peru). The code is in English; what people
  * read is here, so another language means another file like this one.
  */
+import type { StationService } from '@/domain/station/station-service';
 import { formatDuration, localTime, toLocal, type Instant } from '@/domain/time/time';
 
 const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
@@ -14,6 +15,12 @@ function salutation(at: Instant): string {
   return 'Buenas noches';
 }
 
+const SERVICE_LABEL: Readonly<Record<StationService, string>> = {
+  STAFF_ATTENDANCE: 'asistencia de personal',
+  STUDENT_PICKUP: 'recojo de alumnos',
+  FULL_DOOR: 'asistencia y recojo',
+};
+
 export const es = {
   app: {
     name: 'Estación Recojo Seguro',
@@ -24,8 +31,8 @@ export const es = {
     online: 'En línea',
     offline: 'Sin conexión',
     queued: (n: number) => plural(n, 'marcaje en cola', 'marcajes en cola'),
-    staffMenu: 'Menú del personal',
-    stationLabel: (name: string) => `${name}: asistencia y recojo`,
+    menu: 'Menú',
+    stationLabel: (name: string, service: StationService) => `${name}: ${SERVICE_LABEL[service]}`,
   },
 
   login: {
@@ -35,13 +42,13 @@ export const es = {
     emailPlaceholder: 'nombre@colegio.edu.pe',
     continue: 'Continuar',
     pinTitle: 'Escriba su PIN',
-    pinHelp: (email: string) => `PIN de 6 dígitos de ${email}.`,
+    pinHelp: (email: string) => `PIN de 8 dígitos de ${email}.`,
     pinChecked: 'El PIN se comprueba en el servidor, no en la pantalla.',
     changeEmail: 'Usar otro correo',
     signingIn: 'Ingresando…',
     errors: {
       INVALID_EMAIL: 'Escriba un correo válido.',
-      INVALID_PIN: 'El PIN tiene 6 dígitos.',
+      INVALID_PIN: 'El PIN tiene 8 dígitos.',
       WRONG_CREDENTIALS: 'El correo o el PIN no son correctos.',
       NOT_DOOR_STAFF:
         'Esta cuenta no es del personal de puerta. La estación solo la abre el personal de puerta.',
@@ -65,6 +72,7 @@ export const es = {
     title: 'Mire a la cámara',
     staffHint: 'Personal: su entrada o salida se registra sola. No necesita tocar la pantalla.',
     studentHint: 'Alumnos: muestren el QR de su gafete.',
+    pickupHint: 'Padres y tutores: su rostro autoriza el recojo.',
     noBadge: 'Sin gafete: escribir DNI del alumno',
     haveCode: 'Tengo un código de recojo',
     offlineHint: 'La validación funciona sin internet.',
@@ -129,6 +137,10 @@ export const es = {
       'si aún no tiene su rostro registrado, pida al administrador del colegio que lo enrole en esta estación. Hoy, su asistencia la registra el administrador en el panel.',
     unknownStaffLabel: 'Personal del colegio:',
     unknownVisitors: 'el personal de puerta lo atenderá.',
+    staffNotHere:
+      'ahora esta estación solo atiende el recojo de alumnos. Su asistencia no se registró.',
+    visitorsNotHere:
+      'ahora esta estación solo registra la asistencia del personal. El personal de puerta lo atenderá.',
     unknownVisitorsLabel: 'Familias y visitas:',
     lookAlikeTitle: 'Acérquese un poco y mire de frente',
     lookAlikeDetail:
@@ -269,13 +281,14 @@ export const es = {
     delete: 'Borrar',
     ok: 'OK',
     filled: (n: number, of: number) => `PIN con ${String(n)} de ${String(of)} dígitos escritos`,
+    staffDetail: 'Escriba su PIN de personal de puerta.',
     staffOnly: 'Solo para el personal de puerta',
     lockRule:
       'El PIN se comprueba en el servidor, no en la pantalla. Tres PIN errados bloquean el ingreso por 5 minutos.',
     cancel: 'Cancelar',
     checking: 'Comprobando…',
     errors: {
-      INVALID_PIN: 'El PIN tiene 6 dígitos.',
+      INVALID_PIN: 'El PIN tiene 8 dígitos.',
       WRONG_PIN: 'PIN incorrecto.',
       OFFLINE: 'Sin conexión: el PIN no se puede comprobar ahora.',
       NOT_SIGNED_IN: 'La estación no tiene una sesión abierta.',
@@ -290,20 +303,49 @@ export const es = {
       `Entró a las ${localTime(entryAt)}, hace ${plural(minutesAgo, 'minuto', 'minutos')}. Escriba su PIN de personal de puerta.`,
   },
 
-  staffMenu: {
-    unlockTitle: 'Menú del personal',
-    unlockDetail: 'Escriba su PIN de personal de puerta.',
-    header: (name: string) => `Menú del personal · ${name}`,
-    question: '¿Qué desea hacer?',
+  menu: {
+    title: '¿Qué desea hacer?',
+    servicesLabel: 'Servicios de la estación',
+    services: {
+      STAFF_ATTENDANCE: {
+        title: 'Asistencia de personal',
+        detail: 'Registra la entrada y la salida del personal con su rostro.',
+      },
+      STUDENT_PICKUP: {
+        title: 'Recojo de alumnos',
+        detail: 'Valida a los padres por rostro y a los alumnos con gafete o DNI.',
+      },
+    },
+    enrollStaff: {
+      title: 'Enrolamiento de personal',
+      detail: 'Registra el rostro del personal del colegio.',
+    },
+    enrollParents: {
+      title: 'Enrolamiento de padres',
+      detail: 'Registra el rostro de los padres y tutores.',
+    },
+    soon: 'Próximamente',
+    inUse: 'En uso',
+    doorTitle: 'También en la puerta',
+    fullDoor: 'Asistencia y recojo a la vez',
+    dni: 'Alumno sin gafete: escribir DNI',
+    code: 'Tengo un código de recojo',
+    deviceTitle: 'Este equipo (con PIN)',
     diagnostics: 'Diagnóstico técnico',
-    back: 'Volver a la puerta',
     changeStation: 'Cambiar la estación de este equipo',
     signOut: 'Cerrar la sesión de la estación',
-    notes: [
-      'Enrolar al personal llegará en una próxima versión: solo lo abrirá un administrador del colegio.',
-      'Úselo fuera de las horas de entrada y salida: mientras el menú está abierto, la estación no marca.',
-      'Se cierra solo tras 2 minutos sin uso.',
-    ],
+    back: 'Volver a la puerta',
+    note: 'Mientras el menú está abierto, la estación no marca.',
+    noteReturn:
+      'Mientras el menú está abierto, la estación no marca. Vuelve sola a la puerta tras 2 minutos sin uso.',
+  },
+
+  enrollment: {
+    staffDetail:
+      'Todavía no se puede enrolar al personal desde la estación. Por ahora lo hace un administrador del colegio en el panel, en «Enrolamiento de rostros».',
+    parentsDetail:
+      'Todavía no se puede enrolar a los padres desde la estación. Consulte con el administrador del colegio.',
+    back: 'Volver al menú',
   },
 
   diagnostics: {

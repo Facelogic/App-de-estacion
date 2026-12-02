@@ -7,7 +7,7 @@ import { MS_PER_MINUTE, type Instant } from '../time/time';
 export const MAX_PIN_ATTEMPTS = 3;
 export const PIN_LOCK_MINUTES = 5;
 /** Length of a staff PIN. */
-export const PIN_LENGTH = 6;
+export const PIN_LENGTH = 8;
 
 export interface PinAttempts {
   readonly failures: number;

@@ -28,6 +28,7 @@ import type {
   StationGateway,
   StudentLog,
 } from './ports';
+import { serviceChoice, type ServiceChoice } from './setup/service-choice';
 import { stationSetup, type StationSetup } from './setup/station-setup';
 
 export interface StationPorts {
@@ -52,6 +53,8 @@ export interface StationPorts {
 export interface Station {
   readonly session: SessionUseCases;
   readonly setup: StationSetup;
+  /** What the station is doing: attendance, pickup or both. */
+  readonly service: ServiceChoice;
   /** Staff attendance (phase 1). */
   readonly desk: AttendanceDesk;
   /** Students' entry and pickup (phase 2). */
@@ -92,6 +95,7 @@ export function createStation(ports: StationPorts): Station {
   return {
     session: sessionUseCases(ports.auth, ports.device, signInGuard, ports.clock),
     setup: stationSetup(ports.gateway, ports.device),
+    service: serviceChoice(ports.device),
     desk,
     gate,
     sync,

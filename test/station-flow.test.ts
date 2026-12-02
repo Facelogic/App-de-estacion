@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryStorage } from './helpers';
-import { DIRECTOR, GATE, openStation, setup, show } from './station-harness';
+import { DIRECTOR, DOOR_STAFF, openStation, setup, show } from './station-harness';
 
 beforeEach(() => {
   globalThis.localStorage = memoryStorage();
@@ -13,7 +13,7 @@ beforeEach(() => {
 describe('signing in', () => {
   it('door staff opens the station with email and PIN', async () => {
     const { station } = setup();
-    const r = await station.session.signIn(` ${GATE.email.toUpperCase()} `, GATE.pin);
+    const r = await station.session.signIn(` ${DOOR_STAFF.email.toUpperCase()} `, DOOR_STAFF.pin);
     expect(r.ok && r.value.user.fullName).toBe('Pedro Gómez');
     expect(station.session.current()?.school.name).toBe('Colegio San Martín');
   });
@@ -29,26 +29,26 @@ describe('signing in', () => {
   it('checks the email and the PIN before asking the server', async () => {
     const { station } = setup();
     expect(station.session.checkEmail('no-es-correo').ok).toBe(false);
-    expect((await station.session.signIn(GATE.email, '12')).ok).toBe(false);
+    expect((await station.session.signIn(DOOR_STAFF.email, '12')).ok).toBe(false);
   });
 
   it('three wrong PINs lock the sign-in for 5 minutes, even with the right PIN', async () => {
     const { station, clock } = setup();
-    await station.session.signIn(GATE.email, '000000');
-    await station.session.signIn(GATE.email, '000000');
-    expect(await station.session.signIn(GATE.email, '000000')).toEqual({
+    await station.session.signIn(DOOR_STAFF.email, '00000000');
+    await station.session.signIn(DOOR_STAFF.email, '00000000');
+    expect(await station.session.signIn(DOOR_STAFF.email, '00000000')).toEqual({
       ok: false,
       error: { kind: 'LOCKED', minutesLeft: 5 },
     });
-    expect((await station.session.signIn(GATE.email, GATE.pin)).ok).toBe(false);
+    expect((await station.session.signIn(DOOR_STAFF.email, DOOR_STAFF.pin)).ok).toBe(false);
     clock.setOffsetMinutes(6);
-    expect((await station.session.signIn(GATE.email, GATE.pin)).ok).toBe(true);
+    expect((await station.session.signIn(DOOR_STAFF.email, DOOR_STAFF.pin)).ok).toBe(true);
   });
 
   it('without internet it says so', async () => {
     const { station, network } = setup();
     network.setForcedOffline(true);
-    expect(await station.session.signIn(GATE.email, GATE.pin)).toEqual({
+    expect(await station.session.signIn(DOOR_STAFF.email, DOOR_STAFF.pin)).toEqual({
       ok: false,
       error: { kind: 'OFFLINE' },
     });
@@ -108,7 +108,7 @@ describe('forced exit with the door staff PIN', () => {
     const { station, clock } = await openStation('07:24');
     show(station, 'staff-juan');
     clock.setOffsetMinutes(7);
-    const r = await station.desk.forceExit('staff-juan', GATE.pin);
+    const r = await station.desk.forceExit('staff-juan', DOOR_STAFF.pin);
     expect(r).toMatchObject({
       ok: true,
       value: { kind: 'EXIT', workedMin: 7, authorizedBy: 'Pedro Gómez' },
@@ -118,16 +118,16 @@ describe('forced exit with the door staff PIN', () => {
   it('a wrong PIN is refused; three lock it', async () => {
     const { station } = await openStation('07:24');
     show(station, 'staff-juan');
-    expect(await station.desk.forceExit('staff-juan', '000000')).toEqual({
+    expect(await station.desk.forceExit('staff-juan', '00000000')).toEqual({
       ok: false,
       error: { kind: 'WRONG_PIN' },
     });
-    await station.desk.forceExit('staff-juan', '000000');
-    expect(await station.desk.forceExit('staff-juan', '000000')).toEqual({
+    await station.desk.forceExit('staff-juan', '00000000');
+    expect(await station.desk.forceExit('staff-juan', '00000000')).toEqual({
       ok: false,
       error: { kind: 'LOCKED', minutesLeft: 5 },
     });
-    expect((await station.staff.unlock(GATE.pin)).ok).toBe(false);
+    expect((await station.staff.unlock(DOOR_STAFF.pin)).ok).toBe(false);
   });
 });
 

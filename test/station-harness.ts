@@ -20,8 +20,8 @@ import {
 } from '@/adapters/driven/storage/local-stores';
 import { TODAY, at, memoryStorage } from './helpers';
 
-export const GATE = { email: 'pgomez@sanmartin.edu.pe', pin: '246810' };
-export const DIRECTOR = { email: 'rgutierrez@sanmartin.edu.pe', pin: '135790' };
+export const DOOR_STAFF = { email: 'pgomez@sanmartin.edu.pe', pin: '24681012' };
+export const DIRECTOR = { email: 'rgutierrez@sanmartin.edu.pe', pin: '13579024' };
 
 const alwaysOnline: Connectivity = { isOnline: () => true, subscribe: () => () => undefined };
 const noCamera: FaceScanner = {
@@ -77,7 +77,7 @@ export function show(
 /** A station signed in by door staff, on its first station, with its lists loaded. */
 export async function openStation(time?: string, ymd?: string) {
   const ctx = setup(time, ymd);
-  const signed = await ctx.station.session.signIn(GATE.email, GATE.pin);
+  const signed = await ctx.station.session.signIn(DOOR_STAFF.email, DOOR_STAFF.pin);
   expect(signed.ok).toBe(true);
   const session = ctx.station.session.current();
   if (!session) throw new Error('no session');

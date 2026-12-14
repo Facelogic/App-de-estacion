@@ -15,6 +15,33 @@ export interface FaceObservation {
   readonly liveScore: number;
   /** Enrolled people most similar to the face, best first; similarity 0 to 1. */
   readonly candidates: readonly { readonly personId: string; readonly similarity: number }[];
+  /**
+   * The face itself, when the engine gives it (the real one; not the simulator): it travels with
+   * the punch so the server can learn a template of the person.
+   */
+  readonly capture?: FaceCapture | undefined;
+}
+
+/** What the face engine measured of the face in a frame. */
+export interface FaceCapture {
+  readonly engine: { readonly name: string; readonly version: string };
+  /** Version of the face parameters (`GET /face-parameters`) the engine used. */
+  readonly parametersVersion: number;
+  /** The face's descriptor (1024 numbers). */
+  readonly descriptor: readonly number[];
+  /** How alike the face is to the person's enrollment poses, 0 to 100. */
+  readonly poseSimilarity: number;
+  readonly quality: {
+    readonly detectionScore: number;
+    /** Head turn in degrees. */
+    readonly yaw: number;
+    /** Width of the face over the width of the frame, 0 to 1. */
+    readonly faceWidth: number;
+    /** 0 to 255. */
+    readonly brightness: number;
+    readonly real: number;
+    readonly live: number;
+  };
 }
 
 export const MIN_SIMILARITY = 0.55;

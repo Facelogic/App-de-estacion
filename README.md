@@ -77,7 +77,9 @@ station, forgets it.
 | Variable | |
 | --- | --- |
 | `VITE_API_URL` | The API (`/api` behind the proxy of Vite or Vercel, or a full URL). Empty: the demo backend in the browser. |
-| `VITE_SIMULATOR` | `false` hides the camera simulator. |
+| `VITE_SIMULATOR` | `false` hides the camera simulator (badges, clock and network). |
+| `VITE_CAMERA` | `human`: the real camera with Human 3.3.6. `simulator`: faces played by hand. Empty: `human` with the API, `simulator` in the demo. |
+| `VITE_FACE_MODELS_URL` | Where Human's models are served. Empty: the CDN of the pinned version. |
 
 ## Architecture
 

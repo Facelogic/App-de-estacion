@@ -1,5 +1,6 @@
 /** The API's shapes → the station's domain, and back. Pure functions. */
 import type { Shift } from '@/domain/shifts/shift';
+import type { Instant } from '@/domain/time/time';
 import type { PunchRecord, StationSession } from '@/application/ports';
 import { canOpenStation } from '@/domain/security/account';
 import { ApiError } from '@/application/shared/errors';
@@ -14,10 +15,12 @@ const toInstant = (iso: string) => {
 
 /** A shift of the API → the domain's. A break the shift does not include is none. */
 export function toShift(dto: ShiftDtoType): Shift {
+  const id = dto.id ?? undefined;
   if (dto.type === 'FLEXIBLE' || !dto.startTime || !dto.endTime)
-    return { kind: 'flexible', name: dto.name };
+    return { kind: 'flexible', id, name: dto.name };
   return {
     kind: 'fixed',
+    id,
     name: dto.name,
     start: dto.startTime,
     end: dto.endTime,
@@ -72,15 +75,40 @@ export function toRoster(dto: z.infer<typeof RosterDto>) {
   }));
 }
 
-/** A punch → the body of `POST /stations/:id/punches` (proposed), with ISO dates. */
-export const toPunchBody = (p: PunchRecord) => ({
-  id: p.id,
-  personId: p.personId,
-  type: p.kind,
-  at: new Date(p.at).toISOString(),
-  lateMin: p.lateMin,
-  workedMin: p.workedMin,
-  overtimeMin: p.overtimeMin,
-  autoClosed: p.autoClosed,
-  authorizedBy: p.authorizedBy,
+const iso = (t: Instant) => new Date(t).toISOString();
+
+/** What the person who reviews the attendance reads about an exit nobody punched by face. */
+function remarksOf(p: PunchRecord): string | null {
+  if (p.autoClosed) return 'Salida cerrada por la estación: no marcó su salida en 16 horas.';
+  if (p.authorizedBy) return `Salida forzada con el PIN de ${p.authorizedBy}.`;
+  return null;
+}
+
+/**
+ * A punch → the body of `POST /attendance/station`. An entry sends `clockInAt`; an exit, also
+ * the entry it closes. The template goes only when the face engine gave one.
+ */
+export const toAttendanceBody = (p: PunchRecord, session: StationSession) => ({
+  staffId: p.personId,
+  shiftId: p.shiftId,
+  schoolId: session.school.id,
+  stationId: p.stationId,
+  clockInAt: iso(p.kind === 'ENTRY' ? p.at : (p.entryAt ?? p.at)),
+  clockOutAt: p.kind === 'EXIT' ? iso(p.at) : null,
+  source: 'STATION',
+  remarks: remarksOf(p),
+  confidence: p.confidence,
+  ...(p.template
+    ? {
+        template: {
+          person: { kind: 'STAFF', id: p.personId },
+          capturedAt: iso(p.template.capturedAt),
+          engine: p.template.engine,
+          parametersVersion: p.template.parametersVersion,
+          descriptor: p.template.descriptor,
+          match: p.template.match,
+          quality: p.template.quality,
+        },
+      }
+    : {}),
 });

@@ -135,6 +135,12 @@ export function demoBackend(
       const { periods } = state.read();
       return DEMO_STAFF.map((member) => ({ member, periods: periods[member.id] ?? [] }));
     },
+    async faces(session) {
+      await reach();
+      requireSession(session);
+      // The demo has no real faces: the simulator plays them by hand.
+      return { engine: { name: 'human', version: '3.3.6' }, parametersVersion: 0, faces: [] };
+    },
     async sendPunch(session, punch) {
       await reach();
       requireSession(session);

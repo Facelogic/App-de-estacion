@@ -1,14 +1,21 @@
 /**
  * The real API behind the station's ports. Sign-in and the station list use the endpoints the
- * panel already has; the roster, the punches and the PIN check are the station's own
- * (proposed in docs/API.md until the backend has them).
+ * panel already has, and the punches go to `POST /attendance/station`. The roster and the PIN
+ * check and the faces are the station's own (proposed in docs/API.md until the backend has them).
  */
 import type { AuthGateway, StationGateway } from '@/application/ports';
 import { ApiError } from '@/application/shared/errors';
 import { fail, ok } from '@/application/shared/result';
 import type { ApiClient } from './api-client';
-import { LoginDto, PinHolderDto, RosterDto, StationListDto } from './dto';
-import { toLoginBody, toPunchBody, toRoster, toSession } from './mappers';
+import {
+  FaceGalleryDto,
+  LoginDto,
+  PinHolderDto,
+  RosterDto,
+  StationAttendanceDto,
+  StationListDto,
+} from './dto';
+import { toAttendanceBody, toLoginBody, toRoster, toSession } from './mappers';
 
 const segment = (id: string) => encodeURIComponent(id);
 
@@ -51,11 +58,17 @@ export function httpStationGateway(api: ApiClient): StationGateway {
       const data = await api.request('GET', `/stations/${segment(stationId)}/roster`, { session });
       return toRoster(RosterDto.parse(data));
     },
+    async faces(session, stationId) {
+      const data = await api.request('GET', `/stations/${segment(stationId)}/faces`, { session });
+      return FaceGalleryDto.parse(data);
+    },
     async sendPunch(session, punch) {
-      await api.request('POST', `/stations/${segment(punch.stationId)}/punches`, {
+      const data = await api.request('POST', '/attendance/station', {
         session,
-        body: toPunchBody(punch),
+        body: toAttendanceBody(punch, session),
       });
+      // The server computes lateness and hours again; the station keeps its own view.
+      StationAttendanceDto.parse(data);
     },
     async verifyStaffPin(session, pin) {
       try {

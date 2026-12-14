@@ -8,14 +8,14 @@ import './adapters/driving/ui/styles/station.css';
 import { App } from './adapters/driving/ui/App';
 import { StationProvider } from './adapters/driving/ui/hooks/station-context';
 import { registerServiceWorker } from './adapters/driving/pwa/register-service-worker';
-import { simulator, station } from './composition/station';
+import { camera, simulator, station } from './composition/station';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no #root element.');
 
 createRoot(root).render(
   <StrictMode>
-    <StationProvider value={{ station, simulator }}>
+    <StationProvider value={{ station, simulator, camera }}>
       <App />
     </StationProvider>
   </StrictMode>,

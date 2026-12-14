@@ -9,11 +9,14 @@ import {
 } from 'react';
 import type { Station } from '@/application/create-station';
 import type { Instant } from '@/domain/time/time';
+import type { CameraView } from '@/adapters/driven/face/human-camera';
 import type { SimulatorControls } from '@/composition/station';
 
 interface StationContextValue {
   readonly station: Station;
   readonly simulator: SimulatorControls | null;
+  /** The real camera, to show its image; null while the simulator plays the faces. */
+  readonly camera: CameraView | null;
 }
 
 const StationContext = createContext<StationContextValue | null>(null);
@@ -48,6 +51,16 @@ export function useNow(): Instant {
     };
   }, [station, simulator]);
   return now;
+}
+
+/** How the real camera is doing (and whether it got the faces), refreshed when it changes. */
+export function useCameraStatus(camera: CameraView | null) {
+  const status = useSyncExternalStore(
+    (listener) => camera?.subscribeStatus(listener) ?? (() => undefined),
+    () => (camera ? `${camera.status()}:${String(camera.hasGallery())}` : 'none'),
+  );
+  const [state = 'off', gallery] = status.split(':');
+  return { status: state as ReturnType<CameraView['status']>, hasGallery: gallery === 'true' };
 }
 
 /** Whether the device is online. */

@@ -57,6 +57,8 @@ export function simulatedCamera(): SimulatedCamera {
       return () => badgeListeners.delete(listener);
     },
     showBadge: (badgeCode) => badgeListeners.forEach((l) => l(badgeCode)),
+    // It plays the faces by hand: it does not compare descriptors.
+    useGallery: () => undefined,
     describe: () => ({ engine: 'Simulador (sin cámara)', resolution: 'Simulada, 2560 × 1440' }),
     showPerson: (personId) =>
       play({

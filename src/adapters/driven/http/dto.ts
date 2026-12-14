@@ -25,6 +25,7 @@ export const StationListDto = z
 
 /** A shift as `GET /shifts` sends it. */
 export const ShiftDto = z.object({
+  id: z.string().nullish(),
   name: z.string(),
   type: z.enum(['FIXED', 'FLEXIBLE']),
   startTime: z.string().nullable(),
@@ -55,6 +56,35 @@ export const RosterDto = z
     }),
   )
   .nullable();
+
+/** `GET /stations/:id/faces` → `data` (proposed): the enrolled faces the camera recognizes. */
+export const FaceGalleryDto = z.object({
+  engine: z.object({ name: z.string(), version: z.string() }),
+  parametersVersion: z.number(),
+  faces: z
+    .array(
+      z.object({
+        personId: z.string(),
+        kind: z.enum(['STAFF', 'GUARDIAN']),
+        descriptors: z.array(z.array(z.number())),
+      }),
+    )
+    .nullable()
+    .transform((faces) => faces ?? []),
+});
+
+/** `POST /attendance/station` → `data` (201): the punch as the server recorded it. */
+export const StationAttendanceDto = z.object({
+  id: z.string(),
+  lateMin: z.number().nullish(),
+  workedMin: z.number().nullish(),
+  overtimeMin: z.number().nullish(),
+  /** "ON_TIME", "LATE"… */
+  status: z.string().nullish(),
+  /** The template the server learned from the face, or null with its reason ("NOT_ENROLLED"…). */
+  templateId: z.string().nullish(),
+  templateSkipReason: z.string().nullish(),
+});
 
 /** `POST /stations/pin-checks` → `data` (proposed): the door staff member of the PIN. */
 export const PinHolderDto = z.object({ id: z.string(), fullName: z.string() });

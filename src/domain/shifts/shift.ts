@@ -18,6 +18,8 @@ import {
 
 export interface FixedShift {
   readonly kind: 'fixed';
+  /** Id of the shift in the API (none in the demo). */
+  readonly id?: string | undefined;
   readonly name: string;
   /** Start time "HH:MM". */
   readonly start: string;
@@ -37,6 +39,7 @@ export interface FixedShift {
 /** No schedule: comes and goes at any time, several times a day. Only adds up hours. */
 export interface FlexibleShift {
   readonly kind: 'flexible';
+  readonly id?: string | undefined;
   readonly name: string;
 }
 

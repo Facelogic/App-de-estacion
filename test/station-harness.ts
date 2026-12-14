@@ -26,6 +26,7 @@ export const DIRECTOR = { email: 'rgutierrez@sanmartin.edu.pe', pin: '13579024' 
 const alwaysOnline: Connectivity = { isOnline: () => true, subscribe: () => () => undefined };
 const noCamera: FaceScanner = {
   subscribe: () => () => undefined,
+  useGallery: () => undefined,
   describe: () => ({ engine: 'test', resolution: '-' }),
 };
 

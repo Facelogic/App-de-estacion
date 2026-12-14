@@ -49,7 +49,7 @@ periods of the last day (to decide entry or exit, also offline):
   {
     "id": "…", "fullName": "Juan Ríos", "firstName": "Juan",
     "shift": {
-      "name": "Mañana docentes", "type": "FIXED", "startTime": "07:30", "endTime": "13:30",
+      "id": "…", "name": "Mañana docentes", "type": "FIXED", "startTime": "07:30", "endTime": "13:30",
       "includesBreak": false, "breakStart": null, "breakEnd": null,
       "breakDeductionMin": 0, "graceMin": 10, "countOvertime": true
     },
@@ -60,22 +60,75 @@ periods of the last day (to decide entry or exit, also offline):
 
 `shift: null` means no shift assigned: the station does not punch that person.
 
-### `POST /stations/{stationId}/punches`
+### `GET /stations/{stationId}/faces`
 
-One punch. The station sends them in order and retries after a failure, so `id` (made by the
-station) must make the call idempotent.
+The enrolled faces of the station's school, so the camera (Human 3.3.6, in the browser) can
+recognize them: the staff who punch and the guardians who pick up. Only descriptors, never images.
 
 ```json
 {
-  "id": "6f1c…", "personId": "…", "type": "EXIT", "at": "2026-11-22T18:41:00Z",
-  "lateMin": 0, "workedMin": 377, "overtimeMin": 0,
-  "autoClosed": false, "authorizedBy": null
+  "engine": { "name": "human", "version": "3.3.6" },
+  "parametersVersion": 3,
+  "faces": [
+    { "personId": "…", "kind": "STAFF", "descriptors": [[/* 1024 numbers */], […], […]] },
+    { "personId": "…", "kind": "GUARDIAN", "descriptors": [[…], […], […]] }
+  ]
 }
 ```
 
-- `type`: `ENTRY` or `EXIT`.
-- `autoClosed: true`: an exit the station closed 16 hours after the entry.
-- `authorizedBy`: the door staff member who forced the exit with their PIN.
+- `descriptors`: the 3 enrollment poses and the learned templates of the person.
+- `engine`: descriptors of another version are not comparable; the station then recognizes
+  nobody (and says so).
+- The station asks for it when the door opens, with the staff list. Without it (no internet, or
+  an error) it keeps the faces it had; they live only in memory, not on the device's disk.
+- `personId` of a guardian is the same id the student directory uses.
+
+### `POST /attendance/station`
+
+One punch: an entry, or an exit with the entry it closes. The station sends them in order and
+retries after a failure (without internet they wait on the device).
+
+```json
+{
+  "staffId": "…", "shiftId": "…", "schoolId": "…", "stationId": "…",
+  "clockInAt": "2026-12-02T12:24:00.000Z",
+  "clockOutAt": "2026-12-02T18:41:00.000Z",
+  "source": "STATION",
+  "remarks": null,
+  "confidence": 82,
+  "template": {
+    "person": { "kind": "STAFF", "id": "…" },
+    "capturedAt": "2026-12-02T18:41:00.000Z",
+    "engine": { "name": "human", "version": "3.3.6" },
+    "parametersVersion": 3,
+    "descriptor": [/* 1024 numbers */],
+    "match": { "confidence": 82, "margin": 21, "poseSimilarity": 74 },
+    "quality": {
+      "detectionScore": 0.92, "yaw": 1.5, "faceWidth": 0.31,
+      "brightness": 130, "real": 0.8, "live": 0.8
+    }
+  }
+}
+```
+
+- Entry: `clockInAt` is the punch and `clockOutAt` is `null`. Exit: `clockInAt` is the entry it
+  closes and `clockOutAt` the punch.
+- `shiftId`: the shift's `id` in the roster; `null` while the roster does not send it.
+- `confidence` (0 to 100): only for a punch by face; `null` for a forced or auto-closed exit,
+  which say why in `remarks`.
+- `template`: only when the face engine gave the face (the camera simulator does not, so it is
+  left out).
+
+Answer `201`:
+
+```json
+{
+  "id": "…", "lateMin": 0, "workedMin": 0, "overtimeMin": 0, "status": "ON_TIME",
+  "templateId": "…", "templateSkipReason": "NOT_ENROLLED"
+}
+```
+
+The station checks the answer and keeps its own view of lateness and hours.
 
 ### `POST /stations/pin-checks`
 

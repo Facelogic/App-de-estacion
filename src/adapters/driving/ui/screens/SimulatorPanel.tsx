@@ -41,14 +41,20 @@ export function SimulatorPanel({ controls }: { readonly controls: SimulatorContr
         <section className="simulator" aria-label={es.simulator.title}>
           <h2>{es.simulator.title}</h2>
           <p className="hint">{es.simulator.hint}</p>
-          <h3>{es.simulator.staffTitle}</h3>
-          <div className="chips">
-            {people.map((p) => (
-              <button key={p.id} type="button" onClick={() => controls.camera.showPerson(p.id)}>
-                {es.simulator.showFace(p.fullName)}
-              </button>
-            ))}
-          </div>
+          {controls.playsFaces ? (
+            <>
+              <h3>{es.simulator.staffTitle}</h3>
+              <div className="chips">
+                {people.map((p) => (
+                  <button key={p.id} type="button" onClick={() => controls.camera.showPerson(p.id)}>
+                    {es.simulator.showFace(p.fullName)}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="hint">{es.simulator.realCamera}</p>
+          )}
           <h3>{es.simulator.badgesTitle}</h3>
           <div className="chips">
             {students.map((s) => (
@@ -64,37 +70,41 @@ export function SimulatorPanel({ controls }: { readonly controls: SimulatorContr
               {es.simulator.unknownBadge}
             </button>
           </div>
-          <h3>{es.simulator.guardiansTitle}</h3>
-          <div className="chips">
-            {guardians.map((g) => (
-              <button key={g.id} type="button" onClick={() => controls.camera.showPerson(g.id)}>
-                {es.simulator.showFace(guardianLabel(g))}
-              </button>
-            ))}
-          </div>
-          <p className="hint">{es.simulator.codeHint}</p>
-          <h3>{es.simulator.othersTitle}</h3>
-          <div className="chips">
-            <button type="button" onClick={() => controls.camera.showStranger()}>
-              {es.simulator.stranger}
-            </button>
-            <button type="button" onClick={() => controls.camera.showTwoFaces()}>
-              {es.simulator.twoFaces}
-            </button>
-            {first ? (
-              <button type="button" onClick={() => controls.camera.showPhoto(first.id)}>
-                {es.simulator.photo}
-              </button>
-            ) : null}
-            {first && second ? (
-              <button
-                type="button"
-                onClick={() => controls.camera.showLookAlike([first.id, second.id])}
-              >
-                {es.simulator.lookAlike}
-              </button>
-            ) : null}
-          </div>
+          {controls.playsFaces ? (
+            <>
+              <h3>{es.simulator.guardiansTitle}</h3>
+              <div className="chips">
+                {guardians.map((g) => (
+                  <button key={g.id} type="button" onClick={() => controls.camera.showPerson(g.id)}>
+                    {es.simulator.showFace(guardianLabel(g))}
+                  </button>
+                ))}
+              </div>
+              <p className="hint">{es.simulator.codeHint}</p>
+              <h3>{es.simulator.othersTitle}</h3>
+              <div className="chips">
+                <button type="button" onClick={() => controls.camera.showStranger()}>
+                  {es.simulator.stranger}
+                </button>
+                <button type="button" onClick={() => controls.camera.showTwoFaces()}>
+                  {es.simulator.twoFaces}
+                </button>
+                {first ? (
+                  <button type="button" onClick={() => controls.camera.showPhoto(first.id)}>
+                    {es.simulator.photo}
+                  </button>
+                ) : null}
+                {first && second ? (
+                  <button
+                    type="button"
+                    onClick={() => controls.camera.showLookAlike([first.id, second.id])}
+                  >
+                    {es.simulator.lookAlike}
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : null}
           <div className="clock-row">
             <b>
               {es.simulator.time}: {localTime(now)}

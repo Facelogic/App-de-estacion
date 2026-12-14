@@ -32,13 +32,15 @@ import type {
   AttendanceLog,
   Clock,
   DeviceStore,
+  FaceScanner,
   PunchOutbox,
   RosterCache,
   StationGateway,
+  StationSession,
 } from '../ports';
-import { OfflineError } from '../shared/errors';
+import { OfflineError, SessionExpiredError } from '../shared/errors';
 import { fail, ok, type Result } from '../shared/result';
-import type { PunchRecorder } from './punch-recorder';
+import type { PunchOrigin, PunchRecorder } from './punch-recorder';
 import type { StationEvent, StationEventKind } from './station-event';
 
 /** The last face the station settled on, for the diagnostics screen. */
@@ -63,6 +65,8 @@ export interface RosterLoad {
   readonly people: number;
   /** The server could not be reached: the station works with the copy it had. */
   readonly fromCache: boolean;
+  /** Enrolled faces the camera recognizes; null when they could not be loaded. */
+  readonly faces: number | null;
 }
 
 export interface AttendanceDesk {
@@ -87,6 +91,7 @@ export interface AttendanceDeskPorts {
   readonly outbox: PunchOutbox;
   readonly clock: Clock;
   readonly announcer: Announcer;
+  readonly scanner: FaceScanner;
 }
 
 /**
@@ -101,7 +106,23 @@ export function attendanceDesk(
   staffPin: PinGuard,
   otherFace: OtherFaceHandler = () => null,
 ): AttendanceDesk {
-  const { gateway, device, roster, log, outbox, clock, announcer } = ports;
+  const { gateway, device, roster, log, outbox, clock, announcer, scanner } = ports;
+  /** How many faces the camera got the last time; null until they load. */
+  let faces: number | null = null;
+
+  /**
+   * The faces the camera recognizes. Without them (no internet, or the server does not have
+   * them yet) the camera keeps the ones it had: the staff list still loads.
+   */
+  async function loadFaces(session: StationSession, stationId: string): Promise<void> {
+    try {
+      const gallery = await gateway.faces(session, stationId);
+      scanner.useGallery(gallery);
+      faces = gallery.faces.length;
+    } catch (e) {
+      if (e instanceof SessionExpiredError) throw e;
+    }
+  }
   let streak: FrameStreak = EMPTY_STREAK;
   let streakService: StationService | null = null;
   let last: LastRecognition | null = null;
@@ -111,7 +132,8 @@ export function attendanceDesk(
   async function loadRoster(): Promise<RosterLoad> {
     const session = device.readSession();
     const station = device.readStation();
-    if (!session || !station) return { people: roster.read().length, fromCache: true };
+    if (!session || !station) return { people: roster.read().length, fromCache: true, faces };
+    await loadFaces(session, station.id);
     try {
       const entries = await gateway.roster(session, station.id);
       roster.write(entries.map((e) => e.member));
@@ -120,9 +142,10 @@ export function attendanceDesk(
       for (const { member, periods } of entries) {
         if (!waiting.has(member.id)) log.savePeriods(member.id, periods);
       }
-      return { people: entries.length, fromCache: false };
+      return { people: entries.length, fromCache: false, faces };
     } catch (e) {
-      if (e instanceof OfflineError) return { people: roster.read().length, fromCache: true };
+      if (e instanceof OfflineError)
+        return { people: roster.read().length, fromCache: true, faces };
       throw e;
     }
   }
@@ -131,9 +154,10 @@ export function attendanceDesk(
   function eventOf(
     member: StaffMember,
     decision: PunchDecision,
-    authorizedBy: string | null,
+    origin: PunchOrigin,
   ): StationEvent {
-    recorder.record(member.id, decision, authorizedBy);
+    recorder.record(member, decision, origin);
+    const authorizedBy = origin.authorizedBy ?? null;
     switch (decision.kind) {
       case 'ENTRY':
         return {
@@ -196,7 +220,13 @@ export function attendanceDesk(
         }
       }
       event = member
-        ? eventOf(member, decidePunch(member, log.periodsOf(member.id), now), null)
+        ? eventOf(member, decidePunch(member, log.periodsOf(member.id), now), {
+            face: {
+              similarity: verdict.similarity,
+              margin: verdict.margin,
+              capture: observation.capture ?? null,
+            },
+          })
         : { kind: 'UNRECOGNIZED' };
     } else if (verdict.kind === 'MULTIPLE_FACES') {
       event = { kind: 'MULTIPLE_FACES' };
@@ -270,11 +300,9 @@ export function attendanceDesk(
       return fail(locked > 0 ? { kind: 'LOCKED', minutesLeft: locked } : { kind: 'WRONG_PIN' });
     }
     staffPin.succeeded();
-    const event = eventOf(
-      member,
-      decideForcedExit(member, log.periodsOf(member.id), clock.now()),
-      holder.fullName,
-    );
+    const event = eventOf(member, decideForcedExit(member, log.periodsOf(member.id), clock.now()), {
+      authorizedBy: holder.fullName,
+    });
     announcer.announce(event);
     return ok(event);
   }

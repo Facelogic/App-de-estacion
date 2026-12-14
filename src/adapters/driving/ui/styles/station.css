@@ -88,6 +88,43 @@
   padding: 12px;
   position: relative;
 }
+/* The real camera: its image fills the frame, mirrored like a mirror; the rest goes over it. */
+.camera[data-live] {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+}
+.camera-live,
+.camera-live video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.camera-live video {
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera[data-live] > :not(.camera-live) {
+  position: relative;
+}
+.camera[data-live] .oval {
+  border-color: rgb(255 255 255 / 0.8);
+}
+.camera[data-live] > span {
+  background: rgb(0 0 0 / 0.6);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.camera-status {
+  margin: 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.7);
+  text-align: center;
+}
+
 .camera .oval {
   width: 55%;
   aspect-ratio: 3 / 4;

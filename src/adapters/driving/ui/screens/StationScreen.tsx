@@ -22,7 +22,7 @@ import { CameraFrame } from '../components/CameraFrame';
 import { EventMessage } from '../components/EventMessage';
 import { StatusBar } from '../components/StatusBar';
 import { eventView, holdMs, type EventAction } from '../presenters/event-view';
-import { useNow, useOnline, useStation } from '../hooks/station-context';
+import { useCameraStatus, useNow, useOnline, useStation } from '../hooks/station-context';
 import { ForceExitOverlay } from './ForceExitOverlay';
 import {
   ChooseStudentOverlay,
@@ -71,7 +71,8 @@ export function StationScreen({
   /** The session expired on the server. */
   readonly onSignOut: () => void;
 }) {
-  const { station } = useStation();
+  const { station, camera } = useStation();
+  const { hasGallery } = useCameraStatus(camera);
   const now = useNow();
   const online = useOnline();
   const [event, setEvent] = useState<StationEvent | null>(null);
@@ -309,7 +310,11 @@ export function StationScreen({
         onMenu={onMenu}
       />
       <div className="stage">
-        <CameraFrame variant={view?.camera.variant ?? 'idle'} label={view?.camera.label} />
+        <CameraFrame
+          variant={view?.camera.variant ?? 'idle'}
+          label={view?.camera.label}
+          live={camera}
+        />
         {view ? (
           <EventMessage view={view} onAction={onAction} />
         ) : (
@@ -341,6 +346,7 @@ export function StationScreen({
             {!online ? <p className="detail">{es.idle.offlineHint}</p> : null}
             {pending > 0 ? <p className="callout">{es.idle.queuedHint(pending)}</p> : null}
             {roster?.fromCache ? <p className="detail">{es.idle.rosterFromCache}</p> : null}
+            {camera && roster && !hasGallery ? <p className="detail">{es.idle.noFaces}</p> : null}
           </section>
         )}
       </div>

@@ -79,6 +79,22 @@ export const es = {
     queuedHint: (n: number) =>
       `${plural(n, 'marcaje', 'marcajes')} en cola. Se enviarán al volver la señal.`,
     rosterFromCache: 'Sin conexión al abrir: se usa la última lista de personal guardada.',
+    noFaces:
+      'La cámara aún no tiene rostros enrolados de este colegio: no reconocerá a nadie hasta que los reciba del servidor.',
+  },
+
+  /** The real camera, while it is not showing the image. */
+  liveCamera: {
+    off: 'Cámara apagada',
+    starting: 'Encendiendo la cámara y el reconocimiento…',
+    ready: '',
+    denied:
+      'Sin permiso para usar la cámara. Permítalo en el navegador y vuelva a abrir la estación.',
+    noCamera: 'No se encontró una cámara conectada a este equipo.',
+    busy: 'La cámara está en uso por otra aplicación. Ciérrela y vuelva a abrir la estación.',
+    unsupported: 'Este navegador no permite usar la cámara. Use Chrome o Edge actualizados.',
+    failed:
+      'No se pudo encender el reconocimiento facial. Revise la conexión y vuelva a abrir la estación.',
   },
 
   camera: {
@@ -398,6 +414,8 @@ export const es = {
   },
 
   simulator: {
+    realCamera:
+      'Los rostros los ve la cámara real. Aquí quedan los gafetes, la hora y la conexión.',
     title: 'Simulador de cámara',
     hint: 'Solo para probar sin cámara real. La estación instalada no lo muestra.',
     showFace: (name: string) => `Rostro de ${name}`,
